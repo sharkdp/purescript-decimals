@@ -58,10 +58,8 @@ module Data.Decimal
   , factorial
   ) where
 
-import Prelude
-
 import Data.Decimal.Precision as P
-import Data.Maybe (Maybe, fromMaybe)
+import Data.Maybe (Maybe)
 
 -- | The original 30-significant-digit API. Use `Data.Decimal.Precision`
 -- | to select a different working precision.
@@ -242,7 +240,7 @@ e = P.e
 
 -- | Pi, the ratio of a circle's circumference to its diameter.
 pi ∷ Decimal
-pi = fromMaybe P.pi (fromString "3.14159265358979323846264338327950288419716939937510582097494459230781640628620899")
+pi = P.pi
 
 -- | The gamma function.
 gamma ∷ Decimal → Decimal
@@ -267,10 +265,7 @@ acsc = P.acsc
 -- | of (0, π).
 -- | See https://mathworld.wolfram.com/InverseCotangent.html for more information.
 acot ∷ Decimal → Decimal
-acot x =
-  if x > zero
-    then atan (one / x)
-    else atan (one / x) + pi
+acot = P.acot
 
 -- | Secant.
 sec ∷ Decimal → Decimal

@@ -17,7 +17,7 @@ wrapper around [decimal.js](http://mikemcl.github.io/decimal.js).
 (fromString "112345.67898765432123456789")
 
 > toString (x `pow` y)
-"3.1479315197661937753e+409151"
+"3.14793151976619377530024490159e+409151"
 
 > let two = fromNumber 2.0
 > sin (pi / two)
@@ -27,6 +27,8 @@ wrapper around [decimal.js](http://mikemcl.github.io/decimal.js).
 ## Choosing a precision
 
 `Data.Decimal` keeps the original API and 30 significant digits for arithmetic.
+Its `pi` now uses the same 30 significant digits as `Decimal 30`, replacing
+the longer literal. Use a higher precision if you need more digits of π.
 To choose the precision in the type, import `Data.Decimal.Precision` instead:
 
 ```purescript
@@ -55,6 +57,12 @@ Precision counts significant digits across the whole number. Parsing preserves
 the input digits. For example, `fromString "123456"` at precision 5 stores
 123456, and adding zero rounds it to 123460. Use `toFixedString` for the full
 value without exponential notation or `toFixed` for a given number of places.
+
+For finite values, `mulExact` and `sumExact` widen a single operation to
+retain all digits, including small terms that would disappear in a large
+sum. The result retains its original type. Ordinary arithmetic on that
+result rounds at the original working precision again. The required width
+and exponents must fit within decimal.js limits.
 
 The type parameter must be an integer from 1 to 1,000,000,000. Practical limits
 depend on the operation. See [decimal.js](https://mikemcl.github.io/decimal.js/)

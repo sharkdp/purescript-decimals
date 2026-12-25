@@ -3,6 +3,8 @@ module Data.Decimal.Precision
   ( Decimal
   , class Precision
   , convert
+  , mulExact
+  , sumExact
   , toFixedString
   , fromString
   , fromInt
@@ -158,6 +160,17 @@ foreign import isInteger ∷ ∀ p. Decimal p → Boolean
 
 instance Show (Decimal p) where
   show x = "(fromString \"" <> toString x <> "\")"
+
+-- | Multiply without rounding to the working precision. Subsequent
+-- | arithmetic on the result still uses the original precision.
+foreign import mulExact ∷ ∀ p. Decimal p → Decimal p → Decimal p
+
+foreign import sumExactImpl ∷ ∀ p. Constructor p → Array (Decimal p) → Decimal p
+
+-- | Sum without rounding intermediate values or the result to the working
+-- | precision. The empty sum is zero. The decimal.js size limits still apply.
+sumExact ∷ ∀ p. Precision p ⇒ Array (Decimal p) → Decimal p
+sumExact = sumExactImpl constructor
 
 foreign import dAdd ∷ ∀ p. Decimal p → Decimal p → Decimal p
 foreign import dMul ∷ ∀ p. Decimal p → Decimal p → Decimal p
@@ -316,10 +329,7 @@ acsc x = asin (one / x)
 -- | of (0, π).
 -- | See https://mathworld.wolfram.com/InverseCotangent.html for more information.
 acot ∷ ∀ p. Precision p ⇒ Decimal p → Decimal p
-acot x =
-  if x > zero
-    then atan (one / x)
-    else atan (one / x) + pi
+acot x = atan2 one x
 
 -- | Secant.
 sec ∷ ∀ p. Precision p ⇒ Decimal p → Decimal p

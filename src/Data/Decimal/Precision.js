@@ -15,6 +15,22 @@ export function constructorFor(precision) {
   return constructors.get(precision);
 }
 
+// decimal.js temporarily raises precision and changes rounding in several
+// algorithms. A precision-limit exception can bypass its normal cleanup.
+// Restore the same constructor so existing values are protected too.
+function guarded(x, operation, y) {
+  var C = x.constructor;
+  var precision = C.precision;
+  var rounding = C.rounding;
+  try {
+    return operation.call(C, x, y);
+  }
+  finally {
+    C.precision = precision;
+    C.rounding = rounding;
+  }
+}
+
 export function fromNumberImpl(Decimal) {
   return function(x) {
     return new Decimal(x);
@@ -106,6 +122,38 @@ export function dMul(x) {
   };
 }
 
+// Widen only this calculation. The result keeps the original constructor,
+// just as a parsed value can contain more digits than its working precision.
+export function mulExact(x) {
+  return function(y) {
+    var C = x.constructor;
+    var digits = x.sd() + y.sd();
+    if (!(digits > C.precision)) return x.mul(y);
+    var Wide = C.clone({ precision: digits });
+    return new C(Wide.mul(x, y));
+  };
+}
+
+export function sumExactImpl(C) {
+  return function(values) {
+    // Cover every occupied decimal place, plus room for carries.
+    var high = -Infinity, low = Infinity;
+    for (var x of values) {
+      if (x.isFinite() && !x.isZero()) {
+        high = Math.max(high, x.e);
+        low = Math.min(low, x.e - x.sd() + 1);
+      }
+    }
+    var digits = high - low + 1 + String(values.length).length;
+    var Wide = digits > C.precision ? C.clone({ precision: digits }) : C;
+    var sum = new Wide(0);
+    for (var value of values) {
+      sum = sum.add(value);
+    }
+    return new C(sum);
+  };
+}
+
 export function dSub(x) {
   return function(y) {
     return x.minus(y);
@@ -144,41 +192,44 @@ export function abs(x) {
 
 export function pow(x) {
   return function(y) {
-    return x.pow(y);
+    return guarded(x, x.constructor.pow, y);
   };
 }
 
 export function exp(x) {
-  return x.exp();
+  return guarded(x, x.constructor.exp);
 }
 
 export function acos(x) {
-  return x.acos();
+  return guarded(x, x.constructor.acos);
 }
 
 export function acosh(x) {
-  return x.acosh();
+  return guarded(x, x.constructor.acosh);
 }
 
 export function asin(x) {
-  return x.asin();
+  return guarded(x, x.constructor.asin);
 }
 
 export function asinh(x) {
-  return x.asinh();
+  return guarded(x, x.constructor.asinh);
 }
 
 export function atan(x) {
-  return x.atan();
+  // atan(Infinity) can leave decimal.js in its internal, unrounded mode
+  // beyond the precision of pi. atan2 handles infinities directly.
+  if (!x.isFinite()) return guarded(x, x.constructor.atan2, 1);
+  return guarded(x, x.constructor.atan);
 }
 
 export function atanh(x) {
-  return x.atanh();
+  return guarded(x, x.constructor.atanh);
 }
 
 export function atan2(x) {
   return function(y) {
-    return x.constructor.atan2(x, y);
+    return guarded(x, x.constructor.atan2, y);
   };
 }
 
@@ -187,11 +238,11 @@ export function ceil(x) {
 }
 
 export function cos(x) {
-  return x.cos();
+  return guarded(x, x.constructor.cos);
 }
 
 export function cosh(x) {
-  return x.cosh();
+  return guarded(x, x.constructor.cosh);
 }
 
 export function floor(x) {
@@ -199,15 +250,15 @@ export function floor(x) {
 }
 
 export function ln(x) {
-  return x.ln();
+  return guarded(x, x.constructor.ln);
 }
 
 export function log2(x) {
-  return x.constructor.log2(x);
+  return guarded(x, x.constructor.log2);
 }
 
 export function log10(x) {
-  return x.constructor.log10(x);
+  return guarded(x, x.constructor.log10);
 }
 
 export function max(x) {
@@ -231,11 +282,11 @@ export function truncated(x) {
 }
 
 export function sin(x) {
-  return x.sin();
+  return guarded(x, x.constructor.sin);
 }
 
 export function sinh(x) {
-  return x.sinh();
+  return guarded(x, x.constructor.sinh);
 }
 
 export function sqrt(x) {
@@ -243,11 +294,11 @@ export function sqrt(x) {
 }
 
 export function tan(x) {
-  return x.tan();
+  return guarded(x, x.constructor.tan);
 }
 
 export function tanh(x) {
-  return x.tanh();
+  return guarded(x, x.constructor.tanh);
 }
 
 var p = [
@@ -262,6 +313,10 @@ var p = [
 ];
 
 export function gammaImpl(z) {
+  return guarded(z, gamma);
+}
+
+function gamma(z) {
   var Decimal = z.constructor;
   var pi = Decimal.acos(-1);
   var pval, i, x, y, t, zr;
@@ -270,7 +325,7 @@ export function gammaImpl(z) {
     // Reflection formula
     y = Decimal.div(
           pi,
-          Decimal.mul(Decimal.sin(pi.mul(z)), gammaImpl(one.sub(z))));
+          Decimal.mul(Decimal.sin(pi.mul(z)), gamma(one.sub(z))));
   }
   else {
     zr = z.sub(one);

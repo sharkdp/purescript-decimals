@@ -14,7 +14,7 @@ import Data.Number as N
 import Data.Number.Approximate ((≅))
 import Effect (Effect)
 import Effect.Console (log)
-import Test.Assert (assert)
+import Test.Assert (assert, assertThrows)
 import Test.QuickCheck (quickCheck)
 import Test.QuickCheck.Arbitrary (class Arbitrary, arbitrary)
 import Data.Foldable (for_)
@@ -72,6 +72,39 @@ main = do
 
   assert $ D.gamma (D.fromInt 6) == (D.fromInt 120 ∷ D.Decimal 3)
   assert $ D.factorial (D.fromInt 10) == (D.fromInt 3628800 ∷ D.Decimal 5)
+
+  log "The legacy API agrees with Decimal 30"
+  assert $ pi == (D.pi ∷ D.Decimal 30)
+  assert $ acot (fromInt (-5)) == D.acot (fromInt (-5))
+  assert $ acot zero == pi / fromInt 2
+
+  log "Failed operations preserve precision and rounding"
+  let a3 = D.fromInt 111 ∷ D.Decimal 3
+      b3 = D.fromInt 222 ∷ D.Decimal 3
+  case D.fromString "1e1100" ∷ Maybe (D.Decimal 3) of
+    Just huge → assertThrows \_ → D.sin huge
+    Nothing → assert false
+  assert $ a3 * b3 == D.fromInt 24600
+  assert $ D.toString (D.fromInt 2 / D.fromInt 3 ∷ D.Decimal 3) == "0.667"
+  let half = D.fromNumber 0.5 ∷ D.Decimal 1050
+  assertThrows \_ → D.pow (D.fromInt 10) half
+  assert $ D.toSignificantDigits 1 (half + one) == D.fromInt 2
+  assertThrows \_ → D.atan (one / zero ∷ D.Decimal 1050)
+  assert $ a3 * b3 == D.fromInt 24600
+
+  log "Exact arithmetic retains digits without changing the working precision"
+  let product = D.mulExact a3 b3
+  assert $ product == D.fromInt 24642
+  assert $ product + zero == D.fromInt 24600
+  assert $ D.sumExact [] == (zero ∷ D.Decimal 3)
+  assert $ D.sumExact [ product, product ] == D.fromInt 49284
+  let tiny = D.fromNumber 1.0e-20 ∷ D.Decimal 3
+      total = D.sumExact [ product, tiny ]
+  assert $ D.toFixedString total == "24642.00000000000000000001"
+  assert $ total + zero == D.fromInt 24600
+  assert $ D.sumExact [ product, tiny, D.fromInt (-24642) ] == tiny
+  assert $ D.sumExact [ D.fromInt (-24642), product, tiny ] == tiny
+  assert $ D.sumExact [ D.fromInt 999, D.fromInt 999 ] == (D.fromInt 1998 ∷ D.Decimal 3)
 
   log "Simple arithmetic operations and conversions from Int"
   let two = one + one
