@@ -248,7 +248,8 @@ export function atan2(x) {
     if (x.isFinite() && y.isFinite() && !x.isZero() && !y.isZero()) {
       var exponent = x.e - y.e;
       if (exponent >= C.maxE / 2) return guarded(x, C.atan2, 0);
-      if (exponent <= C.minE / 2) {
+      // The quotient exponent can be one less than the difference.
+      if (exponent <= C.minE / 2 + 1) {
         if (y.isNegative()) return guarded(x.times(0), C.atan2, y);
         // Resolve the midpoint during division, before the quotient rounds.
         var HalfDown = C.clone({ rounding: C.ROUND_HALF_DOWN });

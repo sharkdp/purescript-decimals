@@ -120,7 +120,7 @@ main = do
 
   log "Tiny inverse tangents round midpoint magnitudes towards zero"
   let parseTiny s = D.fromString (s <> "e-4500000000000000") ∷ Maybe (D.Decimal 3)
-  case parseTiny "1.005", parseTiny "1", parseTiny "1.00501", parseTiny "1.01" of
+  case parseTiny "1.005", parseTiny "1", parseTiny "1.005000001", parseTiny "1.01" of
     Just midpoint, Just lower, Just above, Just upper → do
       for_ [ one, -one ] \sign → do
         let x = D.mulExact sign midpoint
@@ -131,6 +131,8 @@ main = do
         assert $ D.atan2 x one * D.fromInt 1005 == D.mulExact (sign * lower) (D.fromInt 1010)
       assert $ D.atan above == upper
       assert $ D.atan2 above one == upper
+      let scale = D.fromNumber 9.99
+      assert $ D.atan2 (D.mulExact above scale) scale == upper
     _, _, _, _ → assert false
 
   log "Exact arithmetic retains digits without changing the working precision"
