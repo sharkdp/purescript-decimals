@@ -7,6 +7,7 @@ import Data.Decimal (Decimal, abs, clamp, fromInt, fromNumber, pow, fromString,
                      atan2, ceil, cos, cosh, exp, floor, ln, log10, max,
                      min, modulo, round, truncated, sin, sinh, sqrt, tan, tanh, e, pi, gamma,
                      toSignificantDigits, toDecimalPlaces, isInteger, isFinite, factorial)
+import Data.Decimal.Precision as D
 import Data.Int as Int
 import Data.Maybe (Maybe(..))
 import Data.Number as N
@@ -40,6 +41,38 @@ assertAlmostEqual x y = assert $ toNumber x ≅ toNumber y
 
 main ∷ Effect Unit
 main = do
+  log "Independent working precisions"
+  let third ∷ ∀ p. D.Precision p ⇒ D.Decimal p
+      third = one / D.fromInt 3
+      short = third ∷ D.Decimal 5
+      long = third ∷ D.Decimal 40
+  assert $ D.toString short == "0.33333"
+  assert $ D.toString long == "0.3333333333333333333333333333333333333333"
+  assert $ toString (one / fromInt 3) == "0.333333333333333333333333333333"
+  assert $ D.toString (short + short) == "0.66666"
+  assert $ D.convert long == short
+  assert $ D.toString (D.convert short + long) == "0.6666633333333333333333333333333333333333"
+  assert $ D.toString (D.convert (D.fromInt 123456 ∷ D.Decimal 12) ∷ D.Decimal 5) == "123460"
+  assert $ D.fromString "0.33333" == Just short
+  assert $ D.fromString "invalid" == (Nothing ∷ Maybe (D.Decimal 5))
+  assert $ D.toFixedString (D.fromNumber 1.0e-10 ∷ D.Decimal 5) == "0.0000000001"
+  assert $ D.modulo (-one) (D.fromInt 3) == (D.fromInt 2 ∷ D.Decimal 5)
+
+  log "Constants and static operations use the selected precision"
+  assert $ D.toString (D.pi ∷ D.Decimal 5) == "3.1416"
+  assert $ D.toString (D.e ∷ D.Decimal 5) == "2.7183"
+  assert $ D.toString (D.pi ∷ D.Decimal 90) ==
+    "3.14159265358979323846264338327950288419716939937510582097494459230781640628620899862803483"
+  assert $ D.toString (D.atan2 one one ∷ D.Decimal 5) == "0.7854"
+  assert $ D.toString (D.log2 (D.fromInt 3) ∷ D.Decimal 5) == "1.585"
+  assert $ D.toString (D.log10 (D.fromInt 2) ∷ D.Decimal 5) == "0.30103"
+  assert $ D.toString (D.max one short / D.fromInt 3) == "0.33333"
+  assert $ D.min one short == short
+  assert $ D.toString (D.sqrt D.pi ∷ D.Decimal 5) == "1.7725"
+
+  assert $ D.gamma (D.fromInt 6) == (D.fromInt 120 ∷ D.Decimal 3)
+  assert $ D.factorial (D.fromInt 10) == (D.fromInt 3628800 ∷ D.Decimal 5)
+
   log "Simple arithmetic operations and conversions from Int"
   let two = one + one
   let three = two + one
@@ -88,19 +121,18 @@ main = do
   assert $ two <= two
 
   log "toSignificantDigits"
-  let a = fromNumber 123.456789
   assert $ toSignificantDigits 2 a == fromNumber 120.0
   assert $ toSignificantDigits 4 a == fromNumber 123.5
   assert $ toSignificantDigits 20 a == a
 
   log "toDecimalPlaces"
-  let a = fromNumber 12.34567
-  assert $ toDecimalPlaces 0 a == fromInt 12
-  assert $ toDecimalPlaces 1 a == fromNumber 12.3
-  assert $ toDecimalPlaces 2 a == fromNumber 12.35
-  assert $ toDecimalPlaces 3 a == fromNumber 12.346
-  assert $ toDecimalPlaces 4 a == fromNumber 12.3457
-  assert $ toDecimalPlaces 5 a == a
+  let b = fromNumber 12.34567
+  assert $ toDecimalPlaces 0 b == fromInt 12
+  assert $ toDecimalPlaces 1 b == fromNumber 12.3
+  assert $ toDecimalPlaces 2 b == fromNumber 12.35
+  assert $ toDecimalPlaces 3 b == fromNumber 12.346
+  assert $ toDecimalPlaces 4 b == fromNumber 12.3457
+  assert $ toDecimalPlaces 5 b == b
 
   log "isInteger"
   assert $ isInteger (fromNumber 118327913791272.0)

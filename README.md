@@ -24,21 +24,57 @@ wrapper around [decimal.js](http://mikemcl.github.io/decimal.js).
 (fromString "1")
 ```
 
+## Choosing a precision
+
+`Data.Decimal` keeps the original API and 30 significant digits for arithmetic.
+To choose the precision in the type, import `Data.Decimal.Precision` instead:
+
+```purescript
+import Prelude
+import Data.Decimal.Precision as D
+
+third ∷ ∀ p. D.Precision p ⇒ D.Decimal p
+third = one / D.fromInt 3
+
+short ∷ D.Decimal 5
+short = third  -- 0.33333
+
+long ∷ D.Decimal 40
+long = third  -- 0.3333333333333333333333333333333333333333
+
+rounded ∷ D.Decimal 5
+rounded = D.convert long
+```
+
+Each precision uses an independent decimal.js constructor. There is no global
+setting to change, even during module initialization. The compiler rejects
+`short + long`. Use `convert` to round to the destination precision before
+combining values. Increasing the precision cannot recover discarded digits.
+
+Precision counts significant digits across the whole number. Parsing preserves
+the input digits. For example, `fromString "123456"` at precision 5 stores
+123456, and adding zero rounds it to 123460. Use `toFixedString` for the full
+value without exponential notation or `toFixed` for a given number of places.
+
+The type parameter must be an integer from 1 to 1,000,000,000. Practical limits
+depend on the operation. See [decimal.js](https://mikemcl.github.io/decimal.js/)
+for the limits on functions using π or ln(10). The existing gamma approximation
+and factorial still depend on fixed-precision coefficients.
+
 ## Installation and usage
-You can install this package via Bower. You will also need
-[decimal.js](http://mikemcl.github.io/decimal.js), which can be installed
-via `npm`:
+
+```sh
+spago install decimals
+npm install decimal.js
 ```
-bower install purescript-decimals
-npm install
-```
+
 For the browser, remember to bundle `decimal.js` with your code.
 
-Check the `package.json` file for the supported versions of `decimal.json`.
-
 ## Development
+
+Use PureScript 0.15.17 and Node.js 22.5 or newer for Spago 1.0.6.
+
+```sh
+npm ci
+npx spago test
 ```
-bower install
-npm install
-```
-Then, use `pulp` to build and run tests.

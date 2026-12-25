@@ -1,23 +1,45 @@
 import Decimal from "decimal.js";
 
-Decimal.set({ precision: 30 });
-Decimal.set({ modulo: Decimal.EUCLID });
+// Each precision has its own constructor. Never change the configuration
+// of decimal.js itself or of a constructor already in use.
+var constructors = new Map();
 
-export function fromNumber(x) {
-  return new Decimal(x);
+export function constructorFor(precision) {
+  if (!constructors.has(precision)) {
+    constructors.set(precision, Decimal.clone({
+      defaults: true,
+      precision: precision,
+      modulo: Decimal.EUCLID
+    }));
+  }
+  return constructors.get(precision);
 }
 
-export { fromNumber as fromInt };
+export function fromNumberImpl(Decimal) {
+  return function(x) {
+    return new Decimal(x);
+  };
+}
+
+export { fromNumberImpl as fromIntImpl };
+
+export function convertImpl(Decimal) {
+  return function(x) {
+    return new Decimal(x).toSignificantDigits();
+  };
+}
 
 export function fromStringImpl(nothing) {
   return function(just) {
-    return function(str) {
-      try {
-        return just(new Decimal(str));
-      }
-      catch (e) {
-        return nothing;
-      }
+    return function(Decimal) {
+      return function(str) {
+        try {
+          return just(new Decimal(str));
+        }
+        catch (e) {
+          return nothing;
+        }
+      };
     };
   };
 }
@@ -28,6 +50,10 @@ export function toNumber(x) {
 
 export function toString(x) {
   return x.toString();
+}
+
+export function toFixedString(x) {
+  return x.toFixed();
 }
 
 export function toPrecision(d) {
@@ -152,7 +178,7 @@ export function atanh(x) {
 
 export function atan2(x) {
   return function(y) {
-    return Decimal.atan2(x, y);
+    return x.constructor.atan2(x, y);
   };
 }
 
@@ -177,22 +203,22 @@ export function ln(x) {
 }
 
 export function log2(x) {
-  return Decimal.log2(x);
+  return x.constructor.log2(x);
 }
 
 export function log10(x) {
-  return Decimal.log10(x);
+  return x.constructor.log10(x);
 }
 
 export function max(x) {
   return function(y) {
-    return Decimal.max(x, y);
+    return x.constructor.max(x, y);
   };
 }
 
 export function min(x) {
   return function(y) {
-    return Decimal.min(x, y);
+    return x.constructor.min(x, y);
   };
 }
 
@@ -224,9 +250,6 @@ export function tanh(x) {
   return x.tanh();
 }
 
-export var e = Decimal.exp(1.0);
-export var pi = new Decimal('3.14159265358979323846264338327950288419716939937510582097494459230781640628620899');
-
 var p = [
   676.5203681218851,
   -1259.1392167224028,
@@ -238,14 +261,16 @@ var p = [
   1.5056327351493116e-7,
 ];
 
-export function gamma(z) {
+export function gammaImpl(z) {
+  var Decimal = z.constructor;
+  var pi = Decimal.acos(-1);
   var pval, i, x, y, t, zr;
   var one = new Decimal(1.0);
   if (z < 0.5) {
     // Reflection formula
     y = Decimal.div(
           pi,
-          Decimal.mul(Decimal.sin(pi.mul(z)), gamma(one.sub(z))));
+          Decimal.mul(Decimal.sin(pi.mul(z)), gammaImpl(one.sub(z))));
   }
   else {
     zr = z.sub(one);
