@@ -112,8 +112,8 @@ foreign import toNumber ∷ ∀ p. Decimal p → Number
 
 foreign import fromStringImpl ∷ ∀ p. Maybe (Decimal p) → (Decimal p → Maybe (Decimal p)) → Constructor p → String → Maybe (Decimal p)
 
--- | Parse a string into a `Decimal`, assuming a decimal representation. Returns
--- | `Nothing` if the parse fails.
+-- | Parse decimal notation, `Infinity` or `NaN`. Returns `Nothing` for
+-- | invalid input and for binary, octal or hexadecimal literals.
 -- |
 -- | Examples:
 -- | ```purescript
@@ -222,7 +222,7 @@ foreign import asinh ∷ ∀ p. Decimal p → Decimal p
 -- | Inverse tangent.
 foreign import atan ∷ ∀ p. Decimal p → Decimal p
 
--- | Inverse hyperbolic tangent.
+-- | The angle in radians of the point (x, y), given y first and x second.
 foreign import atan2 ∷ ∀ p. Decimal p → Decimal p → Decimal p
 
 -- | Inverse hyperbolic tangent.

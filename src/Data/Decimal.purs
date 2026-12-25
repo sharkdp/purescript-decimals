@@ -77,8 +77,8 @@ fromNumber = P.fromNumber
 toNumber ∷ Decimal → Number
 toNumber = P.toNumber
 
--- | Parse a string into a `Decimal`, assuming a decimal representation. Returns
--- | `Nothing` if the parse fails.
+-- | Parse decimal notation, `Infinity` or `NaN`. Returns `Nothing` for
+-- | invalid input and for binary, octal or hexadecimal literals.
 -- |
 -- | Examples:
 -- | ```purescript
@@ -146,7 +146,7 @@ asinh = P.asinh
 atan ∷ Decimal → Decimal
 atan = P.atan
 
--- | Inverse hyperbolic tangent.
+-- | The angle in radians of the point (x, y), given y first and x second.
 atan2 ∷ Decimal → Decimal → Decimal
 atan2 = P.atan2
 

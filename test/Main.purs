@@ -91,6 +91,25 @@ main = do
   assert $ D.toSignificantDigits 1 (half + one) == D.fromInt 2
   assertThrows \_ → D.atan (one / zero ∷ D.Decimal 1050)
   assert $ a3 * b3 == D.fromInt 24600
+  case D.fromString "1e9000000000000000" ∷ Maybe (D.Decimal 1050) of
+    Just huge → for_ [ 0.1, -0.1 ] \denominator → do
+      assertThrows \_ → D.atan2 huge (D.fromNumber denominator)
+      assert $ a3 * b3 == D.fromInt 24600
+    Nothing → assert false
+
+  log "Inverse tangents at the exponent limits"
+  case fromString "1e9000000000000000", fromString "1e-9000000000000000" of
+    Just huge, Just small → do
+      let halfPi = atan2 one zero
+      assert $ atan huge == halfPi
+      assert $ atan2 huge small == halfPi
+      assert $ atan2 (-huge) (-small) == -halfPi
+      assert $ atan small == small
+      assert $ atan2 small one == small
+      assert $ atan2 (-small) (-huge) == -pi
+      assert $ atan2 zero (-small) == pi
+      assert $ atan2 huge huge == atan2 one one
+    _, _ → assert false
 
   log "Exact arithmetic retains digits without changing the working precision"
   let product = D.mulExact a3 b3
@@ -121,6 +140,14 @@ main = do
   assert $ fromString "2.1" == Just (fromNumber 2.1)
   assert $ fromString "123456789" == Just (fromInt 123456789)
   assert $ fromString "1e7" == Just (fromInt 10000000)
+  assert $ fromString "+1." == Just one
+  assert $ fromString "-.5E+2" == Just (fromInt (-50))
+  assert $ fromString "1_000e-3" == Just one
+  assert $ (toString <$> fromString "-Infinity") == Just "-Infinity"
+  assert $ (toString <$> fromString "NaN") == Just "NaN"
+  for_ [ "0x1p100", "-0Xff", "+0b1.1P4", "0O7" ] \input → do
+    assert $ fromString input == Nothing
+    assert $ D.fromString input == (Nothing ∷ Maybe (D.Decimal 40))
   quickCheck \(TestDecimal a) → (fromString <<< toString) a == Just a
 
   log "toFixed"

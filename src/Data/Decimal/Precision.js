@@ -49,6 +49,8 @@ export function fromStringImpl(nothing) {
   return function(just) {
     return function(Decimal) {
       return function(str) {
+        // Non-decimal literals can use the global constructor for binary powers.
+        if (/^[+-]?0[box]/i.test(str)) return nothing;
         try {
           return just(new Decimal(str));
         }
@@ -217,10 +219,10 @@ export function asinh(x) {
 }
 
 export function atan(x) {
-  // atan(Infinity) can leave decimal.js in its internal, unrounded mode
-  // beyond the precision of pi. atan2 handles infinities directly.
-  if (!x.isFinite()) return guarded(x, x.constructor.atan2, 1);
-  return guarded(x, x.constructor.atan);
+  var C = x.constructor;
+  if (!x.isFinite() || x.e >= C.maxE / 2) return guarded(x, C.atan2, 0);
+  if (x.e <= C.minE / 2) return x.toSignificantDigits();
+  return guarded(x, C.atan);
 }
 
 export function atanh(x) {
@@ -229,7 +231,18 @@ export function atanh(x) {
 
 export function atan2(x) {
   return function(y) {
-    return guarded(x, x.constructor.atan2, y);
+    var C = x.constructor;
+    // decimal.js reduces atan2 to atan(x / y), which squares its argument.
+    // Overflow can leave rounding disabled across all constructors. At these
+    // exponents the correction is smaller than any supported precision.
+    if (x.isFinite() && y.isFinite() && !x.isZero() && !y.isZero()) {
+      var exponent = x.e - y.e;
+      if (exponent >= C.maxE / 2) return guarded(x, C.atan2, 0);
+      if (exponent <= C.minE / 2) {
+        return y.isNegative() ? guarded(x.times(0), C.atan2, y) : x.div(y);
+      }
+    }
+    return guarded(x, C.atan2, y);
   };
 }
 

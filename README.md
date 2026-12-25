@@ -58,6 +58,10 @@ the input digits. For example, `fromString "123456"` at precision 5 stores
 123456, and adding zero rounds it to 123460. Use `toFixedString` for the full
 value without exponential notation or `toFixed` for a given number of places.
 
+Both modules accept decimal notation (including exponents), `Infinity` and
+`NaN`. Binary, octal and hexadecimal literals now return `Nothing` because
+their conversion can depend on the global decimal.js settings.
+
 For finite values, `mulExact` and `sumExact` widen a single operation to
 retain all digits, including small terms that would disappear in a large
 sum. The result retains its original type. Ordinary arithmetic on that
