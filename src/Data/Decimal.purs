@@ -1,6 +1,6 @@
 -- | This module defines a `Decimal` data type for arbitrary precision numbers.
 module Data.Decimal
-  ( Decimal(..)
+  ( Decimal
   , fromString
   , fromInt
   , fromNumber
@@ -58,26 +58,27 @@ module Data.Decimal
   , factorial
   ) where
 
-import Prelude
+import Data.Decimal.Precision as P
+import Data.Maybe (Maybe)
 
-import Data.Maybe (Maybe(..))
-
--- | An arbitrary precision number.
-foreign import data Decimal ∷ Type
+-- | The original 30-significant-digit API. Use `Data.Decimal.Precision`
+-- | to select a different working precision.
+type Decimal = P.Decimal 30
 
 -- | Convert an integer to a Decimal.
-foreign import fromInt ∷ Int → Decimal
+fromInt ∷ Int → Decimal
+fromInt = P.fromInt
 
 -- | Convert a number to a Decimal.
-foreign import fromNumber ∷ Number → Decimal
+fromNumber ∷ Number → Decimal
+fromNumber = P.fromNumber
 
 -- | Converts a Decimal to a Number, possibly resulting in loss of precision.
-foreign import toNumber ∷ Decimal → Number
+toNumber ∷ Decimal → Number
+toNumber = P.toNumber
 
-foreign import fromStringImpl ∷ ∀ a. Maybe a → (a → Maybe a) → String → Maybe Decimal
-
--- | Parse a string into a `Decimal`, assuming a decimal representation. Returns
--- | `Nothing` if the parse fails.
+-- | Parse decimal notation, `Infinity` or `NaN`. Returns `Nothing` for
+-- | invalid input and for binary, octal or hexadecimal literals.
 -- |
 -- | Examples:
 -- | ```purescript
@@ -87,181 +88,175 @@ foreign import fromStringImpl ∷ ∀ a. Maybe a → (a → Maybe a) → String 
 -- | fromString "0.12301928309128183579487598149533"
 -- | ```
 fromString ∷ String → Maybe Decimal
-fromString = fromStringImpl Nothing Just
-
-foreign import dEquals ∷ Decimal → Decimal → Boolean
-
-instance Eq Decimal where
-  eq = dEquals
-
-foreign import dCompare ∷ Decimal → Decimal → Int
-
-instance Ord Decimal where
-  compare x y =
-    case dCompare x y of
-      1 → GT
-      0 → EQ
-      _ → LT
+fromString = P.fromString
 
 -- | A representation of the `Decimal` as a `String`.
-foreign import toString ∷ Decimal → String
+toString ∷ Decimal → String
+toString = P.toString
 
 -- | A representation of the `Decimal` as a `String`, rounded to the given
 -- | number of significant digits
-foreign import toPrecision ∷ Int → Decimal → String
+toPrecision ∷ Int → Decimal → String
+toPrecision = P.toPrecision
 
 -- | A representation of the `Decimal` as a `String` in fixed-point notation
 -- | rounded to the given number of decimal places. Never returns exponential
 -- | notation. Uses the default rounding mode.
-foreign import toFixed ∷ Int → Decimal → String
+toFixed ∷ Int → Decimal → String
+toFixed = P.toFixed
 
 -- | Returns true if the value of this `Decimal` is a finite number (not
 -- | infinite, not `NaN`).
-foreign import isFinite ∷ Decimal → Boolean
+isFinite ∷ Decimal → Boolean
+isFinite = P.isFinite
 
 -- | Returns true if the value of this `Decimal` is a whole number.
-foreign import isInteger ∷ Decimal → Boolean
-
-instance Show Decimal where
-  show x = "(fromString \"" <> toString x <> "\")"
-
-foreign import dAdd ∷ Decimal → Decimal → Decimal
-foreign import dMul ∷ Decimal → Decimal → Decimal
-
-instance Semiring Decimal where
-  add  = dAdd
-  zero = fromInt 0
-  mul  = dMul
-  one  = fromInt 1
-
-foreign import dSub ∷ Decimal → Decimal → Decimal
-
-instance Ring Decimal where
-  sub = dSub
-
-foreign import dDiv ∷ Decimal → Decimal → Decimal
-
-instance CommutativeRing Decimal
-
-instance EuclideanRing Decimal where
-  div = dDiv
-  mod _ _ = zero
-  degree _ = one
-
-instance DivisionRing Decimal where
-  recip = dDiv one
+isInteger ∷ Decimal → Boolean
+isInteger = P.isInteger
 
 -- | Round to the given number of significant digits.
-foreign import toSignificantDigits ∷ Int → Decimal → Decimal
+toSignificantDigits ∷ Int → Decimal → Decimal
+toSignificantDigits = P.toSignificantDigits
 
 -- | Round to the given number of decimals places.
-foreign import toDecimalPlaces :: Int -> Decimal -> Decimal
+toDecimalPlaces :: Int -> Decimal -> Decimal
+toDecimalPlaces = P.toDecimalPlaces
 
 -- | The absolute value.
-foreign import abs ∷ Decimal → Decimal
+abs ∷ Decimal → Decimal
+abs = P.abs
 
 -- | Inverse cosine.
-foreign import acos ∷ Decimal → Decimal
+acos ∷ Decimal → Decimal
+acos = P.acos
 
 -- | Inverse hyperbolic cosine.
-foreign import acosh ∷ Decimal → Decimal
+acosh ∷ Decimal → Decimal
+acosh = P.acosh
 
 -- | Hyperbolic sine.
-foreign import asin ∷ Decimal → Decimal
+asin ∷ Decimal → Decimal
+asin = P.asin
 
 -- | Inverse hyperbolic sine.
-foreign import asinh ∷ Decimal → Decimal
+asinh ∷ Decimal → Decimal
+asinh = P.asinh
 
 -- | Inverse tangent.
-foreign import atan ∷ Decimal → Decimal
+atan ∷ Decimal → Decimal
+atan = P.atan
+
+-- | The angle in radians of the point (x, y), given y first and x second.
+atan2 ∷ Decimal → Decimal → Decimal
+atan2 = P.atan2
 
 -- | Inverse hyperbolic tangent.
-foreign import atan2 ∷ Decimal → Decimal → Decimal
-
--- | Inverse hyperbolic tangent.
-foreign import atanh ∷ Decimal → Decimal
+atanh ∷ Decimal → Decimal
+atanh = P.atanh
 
 -- | Rounded to next whole number in the direction of `+inf`.
-foreign import ceil ∷ Decimal → Decimal
+ceil ∷ Decimal → Decimal
+ceil = P.ceil
 
 -- | Clamp a number to the range delineated by the first two parameters.
-foreign import clamp ∷ Decimal → Decimal → Decimal → Decimal
+clamp ∷ Decimal → Decimal → Decimal → Decimal
+clamp = P.clamp
 
 -- | Cosine.
-foreign import cos ∷ Decimal → Decimal
+cos ∷ Decimal → Decimal
+cos = P.cos
 
 -- | Hyperbolic cosine.
-foreign import cosh ∷ Decimal → Decimal
+cosh ∷ Decimal → Decimal
+cosh = P.cosh
 
 -- | Exponential function.
-foreign import exp ∷ Decimal → Decimal
+exp ∷ Decimal → Decimal
+exp = P.exp
 
 -- | Rounded to next whole number in the direction of `-inf`.
-foreign import floor ∷ Decimal → Decimal
+floor ∷ Decimal → Decimal
+floor = P.floor
 
 -- | Natural logarithm.
-foreign import ln ∷ Decimal → Decimal
+ln ∷ Decimal → Decimal
+ln = P.ln
 
 -- | Logarithm with base `2`.
-foreign import log2 ∷ Decimal → Decimal
+log2 ∷ Decimal → Decimal
+log2 = P.log2
 
 -- | Logarithm with base `10`.
-foreign import log10 ∷ Decimal → Decimal
+log10 ∷ Decimal → Decimal
+log10 = P.log10
 
 -- | The larger of two numbers.
-foreign import max ∷ Decimal → Decimal → Decimal
+max ∷ Decimal → Decimal → Decimal
+max = P.max
 
 -- | The smaller of two numbers.
-foreign import min ∷ Decimal → Decimal → Decimal
+min ∷ Decimal → Decimal → Decimal
+min = P.min
 
 -- | Modulo operation.
-foreign import modulo ∷ Decimal → Decimal → Decimal
+modulo ∷ Decimal → Decimal → Decimal
+modulo = P.modulo
 
 -- | Exponentiation for `Decimal`.
-foreign import pow ∷ Decimal → Decimal → Decimal
+pow ∷ Decimal → Decimal → Decimal
+pow = P.pow
 
 -- | Round to the nearest whole number.
-foreign import round ∷ Decimal → Decimal
+round ∷ Decimal → Decimal
+round = P.round
 
 -- | Sine.
-foreign import sin ∷ Decimal → Decimal
+sin ∷ Decimal → Decimal
+sin = P.sin
 
 -- | Hyperbolic sine.
-foreign import sinh ∷ Decimal → Decimal
+sinh ∷ Decimal → Decimal
+sinh = P.sinh
 
 -- | Square root.
-foreign import sqrt ∷ Decimal → Decimal
+sqrt ∷ Decimal → Decimal
+sqrt = P.sqrt
 
 -- | Tangent.
-foreign import tan ∷ Decimal → Decimal
+tan ∷ Decimal → Decimal
+tan = P.tan
 
 -- | Hyperbolic tangent.
-foreign import tanh ∷ Decimal → Decimal
+tanh ∷ Decimal → Decimal
+tanh = P.tanh
 
 -- | Truncate to an integer by removing the mantissa.
-foreign import truncated ∷ Decimal → Decimal
+truncated ∷ Decimal → Decimal
+truncated = P.truncated
 
 -- | Euler's number.
-foreign import e ∷ Decimal
+e ∷ Decimal
+e = P.e
 
 -- | Pi, the ratio of a circle's circumference to its diameter.
-foreign import pi ∷ Decimal
+pi ∷ Decimal
+pi = P.pi
 
 -- | The gamma function.
-foreign import gamma ∷ Decimal → Decimal
+gamma ∷ Decimal → Decimal
+gamma = P.gamma
 
 -- | The factorial function.
 factorial ∷ Decimal → Decimal
-factorial n | n < zero = one / zero
-            | otherwise = gamma $ ceil (n + one)
+factorial = P.factorial
 
 -- | Inverse secant.
 asec ∷ Decimal → Decimal
-asec x = acos (one / x)
+asec = P.asec
 
 -- | Inverse cosecant.
 acsc ∷ Decimal → Decimal
-acsc x = asin (one / x)
+acsc = P.acsc
 
 -- | Inverse cotangent.
 -- |
@@ -270,43 +265,40 @@ acsc x = asin (one / x)
 -- | of (0, π).
 -- | See https://mathworld.wolfram.com/InverseCotangent.html for more information.
 acot ∷ Decimal → Decimal
-acot x =
-  if x > zero
-    then atan (one / x)
-    else atan (one / x) + pi
+acot = P.acot
 
 -- | Secant.
 sec ∷ Decimal → Decimal
-sec x = one / cos x
+sec = P.sec
 
 -- | Cosecant.
 csc ∷ Decimal → Decimal
-csc x = one / sin x
+csc = P.csc
 
 -- | Cotangent.
 cot ∷ Decimal → Decimal
-cot x = one / tan x
+cot = P.cot
 
 -- | Hyperbolic cosecant.
 csch ∷ Decimal → Decimal
-csch x = one / sinh x
+csch = P.csch
 
 -- | Hyperbolic secant.
 sech ∷ Decimal → Decimal
-sech x = one / cosh x
+sech = P.sech
 
 -- | Hyperbolic cotangent.
 coth ∷ Decimal → Decimal
-coth x = one / tanh x
+coth = P.coth
 
 -- | Inverse hyperbolic cosecant.
 acsch ∷ Decimal → Decimal
-acsch x = asinh (one / x)
+acsch = P.acsch
 
 -- | Inverse hyperbolic secant.
 asech ∷ Decimal → Decimal
-asech x = acosh (one / x)
+asech = P.asech
 
 -- | Inverse hyperbolic cotangent.
 acoth ∷ Decimal → Decimal
-acoth x = atanh (one / x)
+acoth = P.acoth

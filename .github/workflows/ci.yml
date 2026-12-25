@@ -12,23 +12,23 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
 
       - uses: purescript-contrib/setup-purescript@main
-
-      - uses: actions/setup-node@v2
         with:
-          node-version: "14"
+          purescript: "0.15.17"
+          spago: ""
+          psa: ""
 
       - name: Install dependencies
-        run: |
-          npm install
-          spago install
+        run: npm ci
 
       - name: Build source
-        run: |
-          spago build
+        run: npx --no-install spago build
 
       - name: Run tests
-        run: |
-          spago test
+        run: npx --no-install spago test

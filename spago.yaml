@@ -1,0 +1,19 @@
+package:
+  name: decimals
+  dependencies:
+    - maybe
+    - prelude
+  test:
+    main: Test.Main
+    dependencies:
+      - assert
+      - console
+      - effect
+      - foldable-traversable
+      - integers
+      - numbers
+      - quickcheck
+      - tuples
+workspace:
+  packageSet:
+    registry: 88.0.0
