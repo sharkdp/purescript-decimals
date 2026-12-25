@@ -53,6 +53,13 @@ main = do
   assert $ D.convert long == short
   assert $ D.toString (D.convert short + long) == "0.6666633333333333333333333333333333333333"
   assert $ D.toString (D.convert (D.fromInt 123456 ∷ D.Decimal 12) ∷ D.Decimal 5) == "123460"
+  let numerator = D.fromInt 12499 ∷ D.Decimal 3
+      denominator = D.fromInt 10000 ∷ D.Decimal 3
+      quotient = D.divideToPrecision numerator denominator ∷ D.Decimal 2
+  assert $ D.toString quotient == "1.2"
+  assert $ D.toString (D.convert (numerator / denominator) ∷ D.Decimal 2) == "1.3"
+  assert $ D.toString (D.divideToPrecision numerator denominator ∷ D.Decimal 6) == "1.2499"
+  assert $ D.toString (quotient / D.fromInt 7) == "0.17"
   assert $ D.fromString "0.33333" == Just short
   assert $ D.fromString "invalid" == (Nothing ∷ Maybe (D.Decimal 5))
   assert $ D.toFixedString (D.fromNumber 1.0e-10 ∷ D.Decimal 5) == "0.0000000001"
@@ -92,8 +99,8 @@ main = do
   assertThrows \_ → D.atan (one / zero ∷ D.Decimal 1050)
   assert $ a3 * b3 == D.fromInt 24600
   case D.fromString "1e9000000000000000" ∷ Maybe (D.Decimal 1050) of
-    Just huge → for_ [ 0.1, -0.1 ] \denominator → do
-      assertThrows \_ → D.atan2 huge (D.fromNumber denominator)
+    Just huge → for_ [ 0.1, -0.1 ] \divisor → do
+      assertThrows \_ → D.atan2 huge (D.fromNumber divisor)
       assert $ a3 * b3 == D.fromInt 24600
     Nothing → assert false
 
@@ -110,6 +117,21 @@ main = do
       assert $ atan2 zero (-small) == pi
       assert $ atan2 huge huge == atan2 one one
     _, _ → assert false
+
+  log "Tiny inverse tangents round midpoint magnitudes towards zero"
+  let parseTiny s = D.fromString (s <> "e-4500000000000000") ∷ Maybe (D.Decimal 3)
+  case parseTiny "1.005", parseTiny "1", parseTiny "1.00501", parseTiny "1.01" of
+    Just midpoint, Just lower, Just above, Just upper → do
+      for_ [ one, -one ] \sign → do
+        let x = D.mulExact sign midpoint
+        assert $ D.atan x == sign * lower
+        assert $ D.atan2 x one == sign * lower
+        assert $ D.atan2 (D.mulExact x (D.fromInt 2)) (D.fromInt 2) == sign * lower
+        -- Subsequent operations still round half up.
+        assert $ D.atan2 x one * D.fromInt 1005 == D.mulExact (sign * lower) (D.fromInt 1010)
+      assert $ D.atan above == upper
+      assert $ D.atan2 above one == upper
+    _, _, _, _ → assert false
 
   log "Exact arithmetic retains digits without changing the working precision"
   let product = D.mulExact a3 b3

@@ -3,6 +3,7 @@ module Data.Decimal.Precision
   ( Decimal
   , class Precision
   , convert
+  , divideToPrecision
   , mulExact
   , sumExact
   , toFixedString
@@ -91,6 +92,13 @@ foreign import convertImpl ∷ ∀ p q. Constructor q → Decimal p → Decimal 
 -- | Round to the target precision and use it for subsequent operations.
 convert ∷ ∀ p q. Precision q ⇒ Decimal p → Decimal q
 convert = convertImpl constructor
+
+foreign import divideImpl ∷ ∀ p q. Constructor q → Decimal p → Decimal p → Decimal q
+
+-- | Divide the original operands and round once to the result precision.
+-- | Converting the operands or an intermediate quotient can change the result.
+divideToPrecision ∷ ∀ p q. Precision q ⇒ Decimal p → Decimal p → Decimal q
+divideToPrecision = divideImpl constructor
 
 foreign import fromIntImpl ∷ ∀ p. Constructor p → Int → Decimal p
 

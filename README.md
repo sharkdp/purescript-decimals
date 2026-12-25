@@ -53,6 +53,11 @@ setting to change, even during module initialization. The compiler rejects
 `short + long`. Use `convert` to round to the destination precision before
 combining values. Increasing the precision cannot recover discarded digits.
 
+When the quotient needs a different precision, `divideToPrecision` divides
+the original operands and rounds once to the result type. For example,
+12499 / 10000 at two significant digits gives 1.2. Rounding first to three
+digits gives 1.25, which would round again to 1.3.
+
 Precision counts significant digits across the whole number. Parsing preserves
 the input digits. For example, `fromString "123456"` at precision 5 stores
 123456, and adding zero rounds it to 123460. Use `toFixedString` for the full

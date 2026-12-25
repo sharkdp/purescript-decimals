@@ -45,6 +45,14 @@ export function convertImpl(Decimal) {
   };
 }
 
+export function divideImpl(Decimal) {
+  return function(x) {
+    return function(y) {
+      return Decimal.div(x, y);
+    };
+  };
+}
+
 export function fromStringImpl(nothing) {
   return function(just) {
     return function(Decimal) {
@@ -221,7 +229,9 @@ export function asinh(x) {
 export function atan(x) {
   var C = x.constructor;
   if (!x.isFinite() || x.e >= C.maxE / 2) return guarded(x, C.atan2, 0);
-  if (x.e <= C.minE / 2) return x.toSignificantDigits();
+  // |atan(x)| is just below |x|. At an exact midpoint the smaller
+  // magnitude wins, even when x cubed is too small to represent.
+  if (x.e <= C.minE / 2) return x.toSignificantDigits(C.precision, C.ROUND_HALF_DOWN);
   return guarded(x, C.atan);
 }
 
@@ -239,7 +249,10 @@ export function atan2(x) {
       var exponent = x.e - y.e;
       if (exponent >= C.maxE / 2) return guarded(x, C.atan2, 0);
       if (exponent <= C.minE / 2) {
-        return y.isNegative() ? guarded(x.times(0), C.atan2, y) : x.div(y);
+        if (y.isNegative()) return guarded(x.times(0), C.atan2, y);
+        // Resolve the midpoint during division, before the quotient rounds.
+        var HalfDown = C.clone({ rounding: C.ROUND_HALF_DOWN });
+        return new C(HalfDown.div(x, y));
       }
     }
     return guarded(x, C.atan2, y);
